@@ -7,18 +7,21 @@ import User from "./models/User.js";
 const admins = [
   {
     name: "Hiren Patel",
-    email: "hirenpatel2828@gmail.com",
+    username: "hiren",
+    email: "mkimpex2324@gmail.com",
     role: "main",
     password: process.env.HIREN_PASSWORD,
   },
   {
     name: "Apurv Patel",
-    email: "apurvpatel2828@gmail.com",
+    username: "apurv",
+    email: "mkimpex2324@gmail.com",
     role: "main",
     password: process.env.APURV_PASSWORD,
   },
   {
     name: "Office",
+    username: "office",
     email: "mkimpex2828@gmail.com",
     role: "sub",
     password: process.env.OFFICE_PASSWORD,
@@ -28,6 +31,9 @@ const admins = [
 const seed = async () => {
   await connectDB();
 
+  await User.deleteMany({});
+  await User.syncIndexes();
+
   for (const admin of admins) {
     if (!admin.password) {
       console.error(`Password missing in .env for ${admin.name}`);
@@ -36,8 +42,14 @@ const seed = async () => {
     const hashed = await bcrypt.hash(admin.password, 10);
     await User.findOneAndUpdate(
       { email: admin.email },
-      { name: admin.name, email: admin.email, role: admin.role, password: hashed },
-      { upsert: true, returnDocument: "after" }
+      {
+        name: admin.name,
+        username : admin.username,
+        email: admin.email,
+        role: admin.role,
+        password: hashed,
+      },
+      { upsert: true, returnDocument: "after" },
     );
     console.log(`Saved: ${admin.name} (${admin.role})`);
   }
