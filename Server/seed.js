@@ -31,8 +31,8 @@ const admins = [
 const seed = async () => {
   await connectDB();
 
-  await User.deleteMany({});
-  await User.syncIndexes();
+  // await User.deleteMany({});
+  // await User.syncIndexes();
 
   for (const admin of admins) {
     if (!admin.password) {
@@ -41,7 +41,7 @@ const seed = async () => {
     }
     const hashed = await bcrypt.hash(admin.password, 10);
     await User.findOneAndUpdate(
-      { email: admin.email },
+      { username: admin.username },
       {
         name: admin.name,
         username : admin.username,
@@ -59,3 +59,10 @@ const seed = async () => {
 };
 
 seed();
+
+
+
+
+// live metting :- transletion hindi to english.
+// crtificate 
+// optout bharvu padse :- offer later 
