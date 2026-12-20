@@ -5,6 +5,9 @@ import Counter from "../models/Counter.js";
 import { calculateTotals } from "../utils/calculate.js";
 import { CABLE_TIE_SIZES, PO_NO } from "../config/cableTies.js";
 import { isValidGstin, todayIST } from "../utils/validators.js";
+import { generateUpiQr } from "../utils/upi.js";
+import { buildInvoicePdf } from "../utils/pdf.js";
+
 
 // Validate + data taiyar kare. Error hoy to string return kare.
 // existingDate: edit vakhte juni invoice ni date (date na badlo to chale)
@@ -32,17 +35,22 @@ const prepare = (body, existingDate = null) => {
     };
   }
 
+  // P.O. date par koi rule nathi (free)
   if (poDate && isNaN(new Date(poDate))) return { error: "Invalid P.O. date" };
+
   if (!buyer?.name?.trim() || !buyer?.address?.trim()) {
     return { error: "Buyer name and address are required" };
   }
 
-  // GSTIN: khali hoy to chale, pan lakhyu hoy to exactly 15 character ane sacho format
+  // GSTIN compulsory: exactly 15 character ane sacho format
   const gstin = (buyer.gstin || "").trim().toUpperCase();
-  if (gstin && gstin.length !== 15) {
+  if (!gstin) {
+    return { error: "Buyer GSTIN is required" };
+  }
+  if (gstin.length !== 15) {
     return { error: "GSTIN must be exactly 15 characters" };
   }
-  if (gstin && !isValidGstin(gstin)) {
+  if (!isValidGstin(gstin)) {
     return { error: "GSTIN format is invalid" };
   }
 
@@ -129,7 +137,8 @@ export const listInvoices = async (req, res) => {
     : {};
 
   const invoices = await Invoice.find(filter)
-    .select("invoiceNo date buyer.name totalAmount createdAt")
+    // .select("invoiceNo date buyer.name totalAmount paymentStatus createdAt")
+    .select("invoiceNo date buyer.name totalAmount paymmentStatus createdAt")
     .sort({ createdAt: -1 });
 
   res.json({ invoices });
@@ -176,4 +185,54 @@ export const deleteInvoice = async (req, res) => {
   const invoice = await Invoice.findByIdAndDelete(req.params.id);
   if (!invoice) return res.status(404).json({ message: "Invoice not found" });
   res.json({ message: "Invoice deleted" });
+};
+
+// PATCH /api/invoices/:id/payment-status   body: { "status": "paid" | "unpaid" }
+export const setPaymentStatus = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid invoice id" });
+  }
+  const { status } = req.body;
+  if (!["paid", "unpaid"].includes(status)) {
+    return res.status(400).json({ message: "Status must be paid or unpaid" });
+  }
+
+  const invoice = await Invoice.findByIdAndUpdate(
+    req.params.id,
+    { paymentStatus: status, paidAt: status === "paid" ? new Date() : null },
+    { returnDocument: "after" },
+  );
+  if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+  res.json({ invoice });
+};
+
+
+// GET /api/invoices/:id/qr
+export const getInvoiceQr = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid invoice id" });
+  }
+  const invoice = await Invoice.findById(req.params.id);
+  if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+
+  const qr = await generateUpiQr(invoice.totalAmount);
+  res.json({ upiId: UPI_ID, amount: invoice.totalAmount, qr });
+};
+
+// GET /api/invoices/:id/pdf
+export const downloadInvoicePdf = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid invoice id" });
+  }
+  const invoice = await Invoice.findById(req.params.id);
+  if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+
+  const safeName =
+    invoice.buyer.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 40) ||
+    "invoice";
+  const day = invoice.date.toISOString().slice(0, 10);
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename="Proforma-${safeName}-${day}.pdf"`);
+  await buildInvoicePdf(invoice, res);
 };

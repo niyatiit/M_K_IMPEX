@@ -16,3 +16,10 @@ export const protect = async (req, res, next) => {
     res.status(401).json({ message: "Invalid or expired token" });
   }
 };
+
+export const mainOnly = (req, res, next) => {
+  if (req.user?.role !== "main") {
+    return res.status(403).json({ message: "Access denied. Main admin only" });
+  }
+  next();
+};

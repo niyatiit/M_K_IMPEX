@@ -10,7 +10,7 @@ const itemSchema = new mongoose.Schema(
     per: { type: String, enum: ["PKT", "KG"], required: true },
     amount: { type: Number, required: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const invoiceSchema = new mongoose.Schema(
@@ -40,10 +40,15 @@ const invoiceSchema = new mongoose.Schema(
     gstRate: { type: Number, required: true },
     gstAmount: { type: Number, required: true },
     totalAmount: { type: Number, required: true },
-
+    paymentStatus: {
+      type: String,
+      enum: ["unpaid", "paid"],
+      default: "unpaid",
+    },
+    paidAt: { type: Date },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("Invoice", invoiceSchema);

@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes.js";
 import buyerRoutes from "./routes/buyerRoutes.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
 import metaRoutes from "./routes/metaRoutes.js";
+import summaryRoutes from "./routes/summaryRoutes.js";
 
 const app = express();
 
@@ -19,8 +20,10 @@ app.get("/", (req, res) => {
 //Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/buyers", buyerRoutes);
+app.use("/api/summary", summaryRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/meta", metaRoutes);
+app.use(cors({ origin: process.env.CLIENT_URL, exposedHeaders: ["Content-Disposition"] }));
 
 
 const PORT = process.env.PORT || 3000;
