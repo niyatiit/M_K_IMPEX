@@ -2,18 +2,20 @@ import mongoose from "mongoose";
 import Invoice from "../models/Invoice.js";
 import Buyer from "../models/Buyer.js";
 import Counter from "../models/Counter.js";
-import { calculateTotals } from "../utils/calculate.js";
-import { CABLE_TIE_SIZES, PO_NO } from "../config/cableTies.js";
+import { calculateTotals, applyRoundOff } from "../utils/calculate.js";
+import { CABLE_TIE_SIZES, PO_NO, UPI_ID } from "../config/cableTies.js";
 import { isValidGstin, todayIST } from "../utils/validators.js";
 import { generateUpiQr } from "../utils/upi.js";
 import { buildInvoicePdf } from "../utils/pdf.js";
 
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Validate + data taiyar kare. Error hoy to string return kare.
 // existingDate: edit vakhte juni invoice ni date (date na badlo to chale)
 const prepare = (body, existingDate = null) => {
   const {
     date,
+    dispatchDate,
     paymentTerms,
     deliveryTerms,
     destination,
@@ -22,20 +24,20 @@ const prepare = (body, existingDate = null) => {
     items,
   } = body;
 
-  if (!date || isNaN(new Date(date)))
-    return { error: "Valid date is required" };
+  if (!date || isNaN(new Date(date))) return { error: "Valid date is required" };
 
-  // Aaj ni ke bhavishya ni date j chalse, gai kal ke tena pehla ni nahi
+  // P.I Date: aaj ni ke bhavishya ni date j chalse, gai kal ke tena pehla ni nahi
   const dateStr = String(date).slice(0, 10);
   const unchangedOnEdit =
     existingDate && dateStr === existingDate.toISOString().slice(0, 10);
   if (!unchangedOnEdit && dateStr < todayIST()) {
-    return {
-      error: "Date cannot be in the past. Select today or a future date",
-    };
+    return { error: "Date cannot be in the past. Select today or a future date" };
   }
 
-  // P.O. date par koi rule nathi (free)
+  // Dispatch Date ane P.O. Date par koi rule nathi (khali chale)
+  if (dispatchDate && isNaN(new Date(dispatchDate))) {
+    return { error: "Invalid dispatch date" };
+  }
   if (poDate && isNaN(new Date(poDate))) return { error: "Invalid P.O. date" };
 
   if (!buyer?.name?.trim() || !buyer?.address?.trim()) {
@@ -44,15 +46,9 @@ const prepare = (body, existingDate = null) => {
 
   // GSTIN compulsory: exactly 15 character ane sacho format
   const gstin = (buyer.gstin || "").trim().toUpperCase();
-  if (!gstin) {
-    return { error: "Buyer GSTIN is required" };
-  }
-  if (gstin.length !== 15) {
-    return { error: "GSTIN must be exactly 15 characters" };
-  }
-  if (!isValidGstin(gstin)) {
-    return { error: "GSTIN format is invalid" };
-  }
+  if (!gstin) return { error: "Buyer GSTIN is required" };
+  if (gstin.length !== 15) return { error: "GSTIN must be exactly 15 characters" };
+  if (!isValidGstin(gstin)) return { error: "GSTIN format is invalid" };
 
   if (!Array.isArray(items) || items.length === 0) {
     return { error: "At least one item is required" };
@@ -74,15 +70,16 @@ const prepare = (body, existingDate = null) => {
   return {
     data: {
       date: new Date(date),
+      dispatchDate: dispatchDate ? new Date(dispatchDate) : null,
       paymentTerms,
       deliveryTerms,
       destination,
-      poDate: poDate ? new Date(poDate) : undefined,
+      poDate: poDate ? new Date(poDate) : null,
       poNo: PO_NO, // fixed
       buyerInput: {
         name: buyer.name.trim(),
         address: buyer.address.trim(),
-        gstin, // upar validate kareli
+        gstin,
         state: (buyer.state || "").trim(),
         mobile: (buyer.mobile || "").trim(),
       },
@@ -103,10 +100,12 @@ const nextInvoiceNo = async () => {
   const c = await Counter.findOneAndUpdate(
     { _id: "invoice" },
     { $inc: { seq: 1 } },
-    { upsert: true, returnDocument: "after" },
+    { upsert: true, returnDocument: "after" }
   );
   return c.seq;
 };
+
+const badId = (id) => !mongoose.isValidObjectId(id);
 
 // POST /api/invoices
 export const createInvoice = async (req, res) => {
@@ -130,15 +129,10 @@ export const createInvoice = async (req, res) => {
 // GET /api/invoices?q=sf
 export const listInvoices = async (req, res) => {
   const q = (req.query.q || "").trim();
-  const filter = q
-    ? {
-        "buyer.name": new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"),
-      }
-    : {};
+  const filter = q ? { "buyer.name": new RegExp(escapeRegex(q), "i") } : {};
 
   const invoices = await Invoice.find(filter)
-    // .select("invoiceNo date buyer.name totalAmount paymentStatus createdAt")
-    .select("invoiceNo date buyer.name totalAmount paymmentStatus createdAt")
+    .select("invoiceNo date dispatchDate buyer.name totalAmount paymentStatus createdAt")
     .sort({ createdAt: -1 });
 
   res.json({ invoices });
@@ -146,9 +140,7 @@ export const listInvoices = async (req, res) => {
 
 // GET /api/invoices/:id
 export const getInvoice = async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({ message: "Invalid invoice id" });
-  }
+  if (badId(req.params.id)) return res.status(400).json({ message: "Invalid invoice id" });
   const invoice = await Invoice.findById(req.params.id);
   if (!invoice) return res.status(404).json({ message: "Invoice not found" });
   res.json({ invoice });
@@ -156,9 +148,8 @@ export const getInvoice = async (req, res) => {
 
 // PUT /api/invoices/:id
 export const updateInvoice = async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({ message: "Invalid invoice id" });
-  }
+  if (badId(req.params.id)) return res.status(400).json({ message: "Invalid invoice id" });
+
   const existing = await Invoice.findById(req.params.id);
   if (!existing) return res.status(404).json({ message: "Invoice not found" });
 
@@ -171,7 +162,7 @@ export const updateInvoice = async (req, res) => {
   const invoice = await Invoice.findByIdAndUpdate(
     req.params.id,
     { ...rest, buyerRef: buyer._id, buyer: buyerInput },
-    { returnDocument: "after" },
+    { returnDocument: "after" }
   );
   if (!invoice) return res.status(404).json({ message: "Invoice not found" });
   res.json({ invoice });
@@ -179,9 +170,7 @@ export const updateInvoice = async (req, res) => {
 
 // DELETE /api/invoices/:id
 export const deleteInvoice = async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({ message: "Invalid invoice id" });
-  }
+  if (badId(req.params.id)) return res.status(400).json({ message: "Invalid invoice id" });
   const invoice = await Invoice.findByIdAndDelete(req.params.id);
   if (!invoice) return res.status(404).json({ message: "Invoice not found" });
   res.json({ message: "Invoice deleted" });
@@ -189,9 +178,8 @@ export const deleteInvoice = async (req, res) => {
 
 // PATCH /api/invoices/:id/payment-status   body: { "status": "paid" | "unpaid" }
 export const setPaymentStatus = async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({ message: "Invalid invoice id" });
-  }
+  if (badId(req.params.id)) return res.status(400).json({ message: "Invalid invoice id" });
+
   const { status } = req.body;
   if (!["paid", "unpaid"].includes(status)) {
     return res.status(400).json({ message: "Status must be paid or unpaid" });
@@ -200,30 +188,27 @@ export const setPaymentStatus = async (req, res) => {
   const invoice = await Invoice.findByIdAndUpdate(
     req.params.id,
     { paymentStatus: status, paidAt: status === "paid" ? new Date() : null },
-    { returnDocument: "after" },
+    { returnDocument: "after" }
   );
   if (!invoice) return res.status(404).json({ message: "Invoice not found" });
   res.json({ invoice });
 };
 
-
 // GET /api/invoices/:id/qr
 export const getInvoiceQr = async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({ message: "Invalid invoice id" });
-  }
+  if (badId(req.params.id)) return res.status(400).json({ message: "Invalid invoice id" });
   const invoice = await Invoice.findById(req.params.id);
   if (!invoice) return res.status(404).json({ message: "Invoice not found" });
 
-  const qr = await generateUpiQr(invoice.totalAmount);
-  res.json({ upiId: UPI_ID, amount: invoice.totalAmount, qr });
+  // juna invoices mate pan round off vali amount j
+  const { totalAmount } = applyRoundOff(invoice.subTotal, invoice.gstAmount);
+  const qr = await generateUpiQr(totalAmount);
+  res.json({ upiId: UPI_ID, amount: totalAmount, qr });
 };
 
 // GET /api/invoices/:id/pdf
 export const downloadInvoicePdf = async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({ message: "Invalid invoice id" });
-  }
+  if (badId(req.params.id)) return res.status(400).json({ message: "Invalid invoice id" });
   const invoice = await Invoice.findById(req.params.id);
   if (!invoice) return res.status(404).json({ message: "Invoice not found" });
 

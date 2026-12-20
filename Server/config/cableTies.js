@@ -14,5 +14,7 @@ export const HSN_CODE = "392690";
 export const PO_NO = "PUR/F/0201";
 export const GST_RATE = 18;
 export const COMPANY_GSTIN = "24ABZFM9759L1Z0";
+
+// UPI (QR code mate)
 export const UPI_ID = "69790501@ubin";
 export const UPI_NAME = "M K IMPEX";
