@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-[#F6F9FE] text-mk-text font-sans;
+  }
+
+  input,
+  select,
+  textarea {
+    @apply focus:outline-none;
+  }
+}
+
+@layer components {
+  .mk-gradient {
+    background: linear-gradient(125deg, #12306b 0%, #1e73d8 100%);
+  }
+
+  .mk-card {
+    @apply bg-white border border-mk-line rounded-2xl shadow-card;
+  }
+
+  .mk-input {
+    @apply w-full rounded-xl border border-mk-line bg-white px-3.5 py-2.5 text-sm text-mk-text placeholder:text-gray-400 transition focus:border-mk-blue focus:ring-2 focus:ring-mk-blue/15 min-h-[44px];
+  }
+
+  .mk-label {
+    @apply block text-[11px] font-bold uppercase tracking-wider text-mk-muted mb-1.5;
+  }
+
+  .mk-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed min-h-[44px];
+    background: linear-gradient(125deg, #12306b 0%, #1e73d8 100%);
+    box-shadow: 0 8px 18px -10px rgba(18, 48, 107, 0.55);
+  }
+
+  .mk-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .mk-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-mk-line bg-white px-4 py-2.5 text-sm font-semibold text-mk-navy transition hover:bg-mk-light hover:border-mk-sky active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed min-h-[44px];
+  }
+
+  .mk-caption {
+    @apply text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.09em] text-mk-blue;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f6fd;
+}
+::-webkit-scrollbar-thumb {
+  background: #c5d6ec;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9cb8df;
+}
+
+/* Exact A4 print styling for the PDF-format invoice sheet */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}

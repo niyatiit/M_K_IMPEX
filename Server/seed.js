@@ -13,11 +13,11 @@ const admins = [
     password: process.env.HIREN_PASSWORD,
   },
   {
-    name: "Apurv Patel",
-    username: "apurv",
+    name: "Apoorva Patel",
+    username: "apoorva",
     email: "mkimpex2324@gmail.com",
     role: "main",
-    password: process.env.APURV_PASSWORD,
+    password: process.env.APOORVA_PASSWORD,
   },
   {
     name: "Office",
