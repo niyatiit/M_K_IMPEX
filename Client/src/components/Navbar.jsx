@@ -9,13 +9,12 @@ import {
   Menu,
   PlusCircle,
   ShieldCheck,
-  UserCheck,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
-  const { user, isAuthenticated, isMainAdmin, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -99,15 +98,11 @@ export default function Navbar() {
             {isAuthenticated ? (
               <>
                 <div className="flex items-center gap-2 rounded-xl bg-mk-light border border-mk-line px-3 py-1.5">
-                  {isMainAdmin ? (
-                    <ShieldCheck className="h-4 w-4 text-mk-blue shrink-0" />
-                  ) : (
-                    <UserCheck className="h-4 w-4 text-amber-600 shrink-0" />
-                  )}
+                  <ShieldCheck className="h-4 w-4 text-mk-blue shrink-0" />
                   <div className="leading-tight">
                     <p className="text-xs font-bold text-mk-navy">{user?.name}</p>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-mk-muted">
-                      {isMainAdmin ? "Main Admin" : "Sub Admin"}
+                      Main Admin
                     </p>
                   </div>
                 </div>
@@ -180,16 +175,12 @@ export default function Navbar() {
                 <div className="mt-2 pt-3 border-t border-mk-line flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="h-9 w-9 rounded-full bg-mk-light border border-mk-line flex items-center justify-center shrink-0">
-                      {isMainAdmin ? (
-                        <ShieldCheck className="h-4 w-4 text-mk-blue" />
-                      ) : (
-                        <UserCheck className="h-4 w-4 text-amber-600" />
-                      )}
+                      <ShieldCheck className="h-4 w-4 text-mk-blue" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-mk-navy truncate">{user?.name}</p>
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-mk-muted">
-                        {isMainAdmin ? "Main Admin" : "Sub Admin"}
+                        Main Admin
                       </p>
                     </div>
                   </div>

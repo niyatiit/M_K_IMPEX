@@ -90,13 +90,6 @@ export const api = {
       body: { username: String(username || "").trim().toLowerCase(), password },
       skipAuth: true,
     }),
-  requestStatus: (id, pollKey) =>
-    request(
-      `/api/auth/request-status/${encodeURIComponent(id)}?pollKey=${encodeURIComponent(
-        pollKey
-      )}`,
-      { skipAuth: true }
-    ),
   me: () => request("/api/auth/me"),
 
   // Meta
@@ -130,7 +123,7 @@ export const api = {
       rawResponse: true,
     }),
 
-  // Summary (Main Admin only)
+  // Summary
   getSummary: ({ fy, month, buyer } = {}) => {
     const params = new URLSearchParams();
     if (fy) params.set("fy", String(fy));

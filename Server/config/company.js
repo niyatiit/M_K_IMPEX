@@ -9,7 +9,7 @@ export const COMPANY = {
 export const CONTACTS = [
   { name: "Hiren Patel", phone: "+91 96385 12828" },
   { name: "Apoorva Patel", phone: "+91 95377 01102" },
-  { name: "Office", phone: "+91 98700 76191" },
+
 ];
 export const WEBSITE = "https://www.mkimpex.in/";
 export const WEBSITE_LABEL = "www.mkimpex.in";

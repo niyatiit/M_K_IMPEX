@@ -12,7 +12,7 @@ import {
 
 /**
  * Pixel-faithful reproduction of the attached M K IMPEX proforma invoice PDF.
- * Always displays Main Admin owner details (never Sub Admin).
+ * Always displays Main Admin owner details.
  */
 export default function InvoiceSheet({
   invoice,

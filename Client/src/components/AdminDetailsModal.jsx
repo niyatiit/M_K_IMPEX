@@ -7,9 +7,8 @@ import {
 } from "../config/defaults";
 
 /**
- * Main Admin ONLY modal to confirm or customize the owner/company/bank/terms details
+ * Main Admin modal to confirm or customize the owner/company/bank/terms details
  * rendered on the frontend PDF/print preview sheet.
- * Sub admins never see or edit these details.
  */
 export default function AdminDetailsModal({ open, value, onSave, onClose }) {
   const [form, setForm] = useState(value || DEFAULT_ADMIN_DETAILS);

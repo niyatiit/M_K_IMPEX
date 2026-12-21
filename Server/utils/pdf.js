@@ -239,11 +239,11 @@ export const buildInvoicePdf = async (invoice, stream) => {
     doc.link(x, ty, tw, size + 2, link);
   };
 
-  // row 1: Hiren | Apoorva | Office
+  // row 1: Hiren | Apoorva
   CONTACTS.forEach((ct, i) => {
-    const x = M + 12 + i * 174;
+    const x = M + 12 + i * 248;
     icon.phone(x, py + 9);
-    ptext(`${ct.name} - ${ct.phone}`, x + 15, py + 10, 156);
+    ptext(`${ct.name} - ${ct.phone}`, x + 15, py + 10, 224);
   });
   // row 2: email | website | GST + IEC
   const r2 = py + 25;

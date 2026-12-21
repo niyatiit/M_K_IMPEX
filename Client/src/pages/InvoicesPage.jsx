@@ -13,7 +13,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { api } from "../api/client";
-import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import {
   buildFallbackPdfName,
@@ -25,7 +24,6 @@ import ConfirmModal from "../components/ConfirmModal";
 import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function InvoicesPage() {
-  const { isMainAdmin } = useAuth();
   const toast = useToast();
 
   const [invoices, setInvoices] = useState([]);
@@ -69,7 +67,6 @@ export default function InvoicesPage() {
   }, [invoices]);
 
   const handleTogglePayment = async (inv) => {
-    if (!isMainAdmin) return;
     const nextStatus = inv.paymentStatus === "paid" ? "unpaid" : "paid";
     setBusyId(`pay-${inv._id}`);
     try {
@@ -254,38 +251,26 @@ export default function InvoicesPage() {
                           ₹{inr(inv.totalAmount)}
                         </td>
                         <td className="py-3.5 px-4 text-center">
-                          {isMainAdmin ? (
-                            <button
-                              type="button"
-                              onClick={() => handleTogglePayment(inv)}
-                              disabled={busyId === `pay-${inv._id}`}
-                              title="Click to toggle Paid / Unpaid (Main Admin only)"
-                              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide transition ${
-                                isPaid
-                                  ? "bg-mk-greenBg text-mk-greenText hover:bg-emerald-100"
-                                  : "bg-mk-amberBg text-mk-amberText hover:bg-amber-100"
-                              }`}
-                            >
-                              {busyId === `pay-${inv._id}` ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : isPaid ? (
-                                <CheckCircle2 className="h-3 w-3" />
-                              ) : (
-                                <Clock className="h-3 w-3" />
-                              )}
-                              {isPaid ? "Paid" : "Unpaid"}
-                            </button>
-                          ) : (
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ${
-                                isPaid
-                                  ? "bg-mk-greenBg text-mk-greenText"
-                                  : "bg-mk-amberBg text-mk-amberText"
-                              }`}
-                            >
-                              {isPaid ? "Paid" : "Unpaid"}
-                            </span>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePayment(inv)}
+                            disabled={busyId === `pay-${inv._id}`}
+                            title="Click to toggle Paid / Unpaid"
+                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide transition ${
+                              isPaid
+                                ? "bg-mk-greenBg text-mk-greenText hover:bg-emerald-100"
+                                : "bg-mk-amberBg text-mk-amberText hover:bg-amber-100"
+                            }`}
+                          >
+                            {busyId === `pay-${inv._id}` ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : isPaid ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <Clock className="h-3 w-3" />
+                            )}
+                            {isPaid ? "Paid" : "Unpaid"}
+                          </button>
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex items-center justify-end gap-1.5">
@@ -362,37 +347,25 @@ export default function InvoicesPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-mk-line">
-                    {isMainAdmin ? (
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePayment(inv)}
-                        disabled={busyId === `pay-${inv._id}`}
-                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ${
-                          isPaid
-                            ? "bg-mk-greenBg text-mk-greenText"
-                            : "bg-mk-amberBg text-mk-amberText"
-                        }`}
-                      >
-                        {busyId === `pay-${inv._id}` ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : isPaid ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : (
-                          <Clock className="h-3 w-3" />
-                        )}
-                        {isPaid ? "Paid" : "Unpaid"}
-                      </button>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ${
-                          isPaid
-                            ? "bg-mk-greenBg text-mk-greenText"
-                            : "bg-mk-amberBg text-mk-amberText"
-                        }`}
-                      >
-                        {isPaid ? "Paid" : "Unpaid"}
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePayment(inv)}
+                      disabled={busyId === `pay-${inv._id}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ${
+                        isPaid
+                          ? "bg-mk-greenBg text-mk-greenText"
+                          : "bg-mk-amberBg text-mk-amberText"
+                      }`}
+                    >
+                      {busyId === `pay-${inv._id}` ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : isPaid ? (
+                        <CheckCircle2 className="h-3 w-3" />
+                      ) : (
+                        <Clock className="h-3 w-3" />
+                      )}
+                      {isPaid ? "Paid" : "Unpaid"}
+                    </button>
 
                     <div className="flex items-center gap-1.5">
                       <Link

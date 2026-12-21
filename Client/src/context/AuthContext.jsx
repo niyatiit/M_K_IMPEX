@@ -66,6 +66,10 @@ export function AuthProvider({ children }) {
         const res = await api.me();
         if (!active) return;
         if (res?.user) {
+          if (res.user.role !== "main") {
+            logout();
+            return;
+          }
           setUser(res.user);
           localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(res.user));
         }
@@ -86,8 +90,7 @@ export function AuthProvider({ children }) {
   }, [logout]);
 
   const isMainAdmin = user?.role === "main";
-  const isSubAdmin = user?.role === "sub";
-  const isAuthenticated = Boolean(token && user);
+  const isAuthenticated = Boolean(token && user && isMainAdmin);
 
   const value = useMemo(
     () => ({
@@ -96,11 +99,10 @@ export function AuthProvider({ children }) {
       checking,
       isAuthenticated,
       isMainAdmin,
-      isSubAdmin,
       persistSession,
       logout,
     }),
-    [token, user, checking, isAuthenticated, isMainAdmin, isSubAdmin, persistSession, logout]
+    [token, user, checking, isAuthenticated, isMainAdmin, persistSession, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

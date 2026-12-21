@@ -1,5 +1,5 @@
 // Mirrors Server/config/company.js and Server/config/cableTies.js
-// Main Admin details are displayed in the invoice/PDF format (never Sub Admin).
+// Main Admin details are displayed in the invoice/PDF format.
 
 export const DEFAULT_ADMIN_DETAILS = {
   companyName: "M K IMPEX",
@@ -14,7 +14,6 @@ export const DEFAULT_ADMIN_DETAILS = {
   contacts: [
     { name: "Hiren Patel", phone: "+91 96385 12828", role: "Main Admin" },
     { name: "Apoorva Patel", phone: "+91 95377 01102", role: "Main Admin" },
-    { name: "Office", phone: "+91 98700 76191", role: "Support Desk" },
   ],
   bank: {
     name: "UNION BANK OF INDIA",
@@ -55,7 +54,6 @@ export const DEFAULT_FORM_META = {
     },
   ],
   hsn: "392690",
-  poNo: "PUR/F/0201",
   gstRate: 18,
   companyGstin: "24ABZFM9759L1Z0",
   upiId: "69790501@ubin",

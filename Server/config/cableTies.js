@@ -11,7 +11,7 @@ export const CABLE_TIE_SIZES = CABLE_TIE_GROUPS.flatMap((g) => g.sizes);
 
 // Fixed values
 export const HSN_CODE = "392690";
-export const PO_NO = "PUR/F/0201";
+
 export const GST_RATE = 18;
 export const COMPANY_GSTIN = "24ABZFM9759L1Z0";
 

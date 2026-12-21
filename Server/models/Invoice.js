@@ -32,7 +32,7 @@ const invoiceSchema = new mongoose.Schema(
       mobile: { type: String, default: "" },
     },
 
-    poNo: { type: String, required: true },
+    poNo: { type: String, default: "", trim: true },
     poDate: { type: Date },
 
     items: { type: [itemSchema], validate: (v) => v.length > 0 },

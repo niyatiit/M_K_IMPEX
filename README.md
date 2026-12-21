@@ -5,8 +5,8 @@ client proforma invoices. It is built for internal use by a small group of
 authorized administrators.
 
 ## Key Features
-- Role-based access with main admins and a sub admin
-- Email-based login approval for the sub admin on every login
+- Restricted access for the 2 main admins (Hiren Patel & Apoorva Patel)
+- Optional admin-entered P.O. No. with fixed HSN code (392690)
 - Auto-suggestion for previously saved buyers
 - Multiple line items with automatic amount, subtotal, GST (18%) and total
 - Indian currency formatting

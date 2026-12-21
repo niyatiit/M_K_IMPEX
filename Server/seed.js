@@ -19,20 +19,18 @@ const admins = [
     role: "main",
     password: process.env.APOORVA_PASSWORD,
   },
-  {
-    name: "Office",
-    username: "office",
-    email: "mkimpex2828@gmail.com",
-    role: "sub",
-    password: process.env.OFFICE_PASSWORD,
-  },
 ];
 
 const seed = async () => {
   await connectDB();
 
-  // await User.deleteMany({});
-  // await User.syncIndexes();
+  // Remove any legacy office / sub-admin accounts if present
+  const removed = await User.deleteMany({
+    $or: [{ username: "office" }, { role: "sub" }],
+  });
+  if (removed.deletedCount > 0) {
+    console.log(`Removed ${removed.deletedCount} legacy sub-admin account(s)`);
+  }
 
   for (const admin of admins) {
     if (!admin.password) {
@@ -44,7 +42,7 @@ const seed = async () => {
       { username: admin.username },
       {
         name: admin.name,
-        username : admin.username,
+        username: admin.username,
         email: admin.email,
         role: admin.role,
         password: hashed,

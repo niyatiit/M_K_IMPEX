@@ -25,8 +25,8 @@ import { useAuth } from "../context/AuthContext";
 const FEATURES = [
   {
     icon: ShieldCheck,
-    title: "Main Admin Approval Security",
-    desc: "Direct access for Main Admins. Every Sub Admin login sends an instant approval email with Approve / Reject links to the Main Admin.",
+    title: "Restricted Admin Security",
+    desc: "Protected exclusively for M K IMPEX's two Main Admins (Hiren Patel & Apoorva Patel) with secure JWT authentication.",
   },
   {
     icon: Calculator,
@@ -59,7 +59,7 @@ const WORKFLOW = [
   {
     step: "01",
     title: "Authorized Admin Login",
-    desc: "Main Admins sign in directly. Sub Admin logins wait for real-time approval sent to the Main Admin's email.",
+    desc: "The two Main Admins sign in directly with their username and password to access the full portal.",
   },
   {
     step: "02",
@@ -105,8 +105,8 @@ export default function AboutPage() {
               <p className="mt-4 text-base sm:text-lg text-blue-100 leading-relaxed max-w-2xl">
                 Built for Ahmedabad&apos;s trusted cable tie supplier, this web platform
                 streamlines proforma invoice creation, GST @18% calculations, dynamic UPI
-                QR code payments, and branded A4 PDF generation—protected by Main Admin
-                approval.
+                QR code payments, and branded A4 PDF generation—for authorized Main
+                Admins only.
               </p>
 
               <div className="mt-7 flex flex-col sm:flex-row gap-3">
@@ -258,7 +258,7 @@ export default function AboutPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 {[
                   "Owner / Main Admin verified invoice headers",
-                  "HSN 392690 & PO reference standardized",
+                  "HSN 392690 standardized with optional P.O. No.",
                   "Supports both PKT and KG unit billing",
                   "Instant Union Bank details & UPI QR embedded",
                 ].map((item) => (

@@ -3,7 +3,7 @@ import Invoice from "../models/Invoice.js";
 import Buyer from "../models/Buyer.js";
 import Counter from "../models/Counter.js";
 import { calculateTotals, applyRoundOff } from "../utils/calculate.js";
-import { CABLE_TIE_SIZES, PO_NO, UPI_ID } from "../config/cableTies.js";
+import { CABLE_TIE_SIZES, UPI_ID } from "../config/cableTies.js";
 import { isValidGstin, todayIST } from "../utils/validators.js";
 import { generateUpiQr } from "../utils/upi.js";
 import { buildInvoicePdf } from "../utils/pdf.js";
@@ -20,7 +20,7 @@ const prepare = (body, existingDate = null) => {
     deliveryTerms,
     destination,
     buyer,
-    poDate,
+    poNo, poDate,
     items,
   } = body;
 
@@ -34,7 +34,7 @@ const prepare = (body, existingDate = null) => {
     return { error: "Date cannot be in the past. Select today or a future date" };
   }
 
-  // Dispatch Date ane P.O. Date par koi rule nathi (khali chale)
+  // Dispatch Date, P.O. No. ane P.O. Date par koi rule nathi (khali chale)
   if (dispatchDate && isNaN(new Date(dispatchDate))) {
     return { error: "Invalid dispatch date" };
   }
@@ -75,7 +75,7 @@ const prepare = (body, existingDate = null) => {
       deliveryTerms,
       destination,
       poDate: poDate ? new Date(poDate) : null,
-      poNo: PO_NO, // fixed
+      poNo: (poNo || "").trim(), // optional, entered by admin
       buyerInput: {
         name: buyer.name.trim(),
         address: buyer.address.trim(),

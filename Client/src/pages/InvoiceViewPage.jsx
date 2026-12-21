@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { api } from "../api/client";
 import { loadMainAdminDetails } from "../config/defaults";
-import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import {
   buildFallbackPdfName,
@@ -28,7 +27,6 @@ export default function InvoiceViewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { isMainAdmin } = useAuth();
 
   const [invoice, setInvoice] = useState(null);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -95,7 +93,7 @@ export default function InvoiceViewPage() {
   };
 
   const handleTogglePayment = async () => {
-    if (!isMainAdmin || !invoice) return;
+    if (!invoice) return;
     const nextStatus = invoice.paymentStatus === "paid" ? "unpaid" : "paid";
     setTogglingPay(true);
     try {
@@ -172,27 +170,25 @@ export default function InvoiceViewPage() {
             </div>
           </div>
 
-          {isMainAdmin && (
-            <button
-              type="button"
-              onClick={handleTogglePayment}
-              disabled={togglingPay}
-              className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition min-h-[44px] ${
-                isPaid
-                  ? "border border-amber-200 bg-mk-amberBg text-mk-amberText hover:bg-amber-100"
-                  : "border border-emerald-200 bg-mk-greenBg text-mk-greenText hover:bg-emerald-100"
-              }`}
-            >
-              {togglingPay ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isPaid ? (
-                <Clock className="h-4 w-4" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              {isPaid ? "Mark as Unpaid" : "Mark as Paid"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleTogglePayment}
+            disabled={togglingPay}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition min-h-[44px] ${
+              isPaid
+                ? "border border-amber-200 bg-mk-amberBg text-mk-amberText hover:bg-amber-100"
+                : "border border-emerald-200 bg-mk-greenBg text-mk-greenText hover:bg-emerald-100"
+            }`}
+          >
+            {togglingPay ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isPaid ? (
+              <Clock className="h-4 w-4" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4" />
+            )}
+            {isPaid ? "Mark as Unpaid" : "Mark as Paid"}
+          </button>
         </div>
 
         {/* Action Buttons */}
@@ -220,16 +216,14 @@ export default function InvoiceViewPage() {
             Print / Save This Format
           </button>
 
-          {isMainAdmin && (
-            <button
-              type="button"
-              onClick={() => setAdminModalOpen(true)}
-              className="mk-btn-secondary flex-1 sm:flex-none"
-            >
-              <Settings2 className="h-4 w-4 text-mk-blue" />
-              Edit Admin Details
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setAdminModalOpen(true)}
+            className="mk-btn-secondary flex-1 sm:flex-none"
+          >
+            <Settings2 className="h-4 w-4 text-mk-blue" />
+            Edit Admin Details
+          </button>
 
           <Link
             to={`/invoices/${invoice._id}/edit`}
@@ -267,17 +261,15 @@ export default function InvoiceViewPage() {
         onClose={() => !deleting && setDeleteOpen(false)}
       />
 
-      {isMainAdmin && (
-        <AdminDetailsModal
-          open={adminModalOpen}
-          value={adminDetails}
-          onSave={(next) => {
-            setAdminDetails(next);
-            toast.success("Main Admin PDF header details updated.");
-          }}
-          onClose={() => setAdminModalOpen(false)}
-        />
-      )}
+      <AdminDetailsModal
+        open={adminModalOpen}
+        value={adminDetails}
+        onSave={(next) => {
+          setAdminDetails(next);
+          toast.success("Main Admin PDF header details updated.");
+        }}
+        onClose={() => setAdminModalOpen(false)}
+      />
     </div>
   );
 }

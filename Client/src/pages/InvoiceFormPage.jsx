@@ -17,7 +17,6 @@ import {
   DEFAULT_FORM_META,
   loadMainAdminDetails,
 } from "../config/defaults";
-import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import {
   amountInWords,
@@ -46,7 +45,6 @@ export default function InvoiceFormPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const toast = useToast();
-  const { isMainAdmin } = useAuth();
 
   const [meta, setMeta] = useState(DEFAULT_FORM_META);
   const [adminDetails, setAdminDetails] = useState(() => loadMainAdminDetails());
@@ -64,6 +62,7 @@ export default function InvoiceFormPage() {
     paymentTerms: "100% ADVANCE",
     deliveryTerms: "EX WORK SHOP",
     destination: "",
+    poNo: "",
     poDate: "",
     buyer: {
       name: "",
@@ -99,6 +98,7 @@ export default function InvoiceFormPage() {
             paymentTerms: inv.paymentTerms || "",
             deliveryTerms: inv.deliveryTerms || "",
             destination: inv.destination || "",
+            poNo: inv.poNo || "",
             poDate: toInputDate(inv.poDate),
             buyer: {
               name: inv.buyer?.name || "",
@@ -218,6 +218,7 @@ export default function InvoiceFormPage() {
       paymentTerms: form.paymentTerms.trim(),
       deliveryTerms: form.deliveryTerms.trim(),
       destination: form.destination.trim(),
+      poNo: form.poNo.trim(),
       poDate: form.poDate || undefined,
       buyer: {
         name: form.buyer.name.trim(),
@@ -266,12 +267,12 @@ export default function InvoiceFormPage() {
       paymentTerms: form.paymentTerms,
       deliveryTerms: form.deliveryTerms,
       destination: form.destination,
-      poNo: meta.poNo || "PUR/F/0201",
+      poNo: form.poNo.trim(),
       poDate: form.poDate || null,
       buyer: form.buyer,
       ...totals,
     }),
-    [form, meta.poNo, totals]
+    [form, totals]
   );
 
   if (loading) {
@@ -306,16 +307,14 @@ export default function InvoiceFormPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {isMainAdmin && (
-            <button
-              type="button"
-              onClick={() => setAdminModalOpen(true)}
-              className="mk-btn-secondary flex-1 sm:flex-none"
-            >
-              <Settings2 className="h-4 w-4 text-mk-blue" />
-              Admin Details
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setAdminModalOpen(true)}
+            className="mk-btn-secondary flex-1 sm:flex-none"
+          >
+            <Settings2 className="h-4 w-4 text-mk-blue" />
+            Admin Details
+          </button>
           <button
             type="button"
             onClick={() => setShowPreview((v) => !v)}
@@ -518,6 +517,16 @@ export default function InvoiceFormPage() {
                 </div>
 
                 <div>
+                  <label className="mk-label">P.O. No. (optional)</label>
+                  <input
+                    className="mk-input"
+                    placeholder="e.g. PUR/F/0201"
+                    value={form.poNo}
+                    onChange={(e) => setForm((p) => ({ ...p, poNo: e.target.value }))}
+                  />
+                </div>
+
+                <div>
                   <label className="mk-label">P.O. Date</label>
                   <input
                     type="date"
@@ -529,10 +538,10 @@ export default function InvoiceFormPage() {
 
                 <div className="sm:col-span-2 rounded-xl bg-mk-light border border-mk-line px-3.5 py-2.5 flex items-center justify-between text-xs">
                   <span className="font-semibold text-mk-muted">
-                    Fixed P.O. No. / HSN
+                    Fixed HSN Code
                   </span>
                   <span className="font-bold text-mk-navy">
-                    {meta.poNo} &nbsp;·&nbsp; HSN {meta.hsn}
+                    HSN {meta.hsn}
                   </span>
                 </div>
               </div>
@@ -767,17 +776,15 @@ export default function InvoiceFormPage() {
         </form>
       )}
 
-      {isMainAdmin && (
-        <AdminDetailsModal
-          open={adminModalOpen}
-          value={adminDetails}
-          onSave={(next) => {
-            setAdminDetails(next);
-            toast.success("Main Admin PDF details updated for preview.");
-          }}
-          onClose={() => setAdminModalOpen(false)}
-        />
-      )}
+      <AdminDetailsModal
+        open={adminModalOpen}
+        value={adminDetails}
+        onSave={(next) => {
+          setAdminDetails(next);
+          toast.success("Main Admin PDF details updated for preview.");
+        }}
+        onClose={() => setAdminModalOpen(false)}
+      />
     </div>
   );
 }

@@ -6,13 +6,11 @@ import {
   Clock,
   FileText,
   Filter,
-  IndianRupee,
   Package,
   PlusCircle,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
-  UserCheck,
 } from "lucide-react";
 import { api } from "../api/client";
 import { MONTH_NAMES } from "../config/defaults";
@@ -23,10 +21,10 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import MonthlyChart from "../components/MonthlyChart";
 
 export default function DashboardPage() {
-  const { user, isMainAdmin } = useAuth();
+  const { user } = useAuth();
   const toast = useToast();
 
-  // Filters (Main Admin only)
+  // Filters
   const [fy, setFy] = useState("");
   const [month, setMonth] = useState("");
   const [buyerFilter, setBuyerFilter] = useState("");
@@ -41,25 +39,17 @@ export default function DashboardPage() {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
       try {
-        const invoicesReq = api.listInvoices();
-        const requests = isMainAdmin
-          ? [
-              api.getSummary({
-                fy: fy || undefined,
-                month: fy && month ? month : undefined,
-                buyer: buyerFilter.trim() || undefined,
-              }),
-              invoicesReq,
-            ]
-          : [invoicesReq];
+        const [summaryRes, invoicesRes] = await Promise.all([
+          api.getSummary({
+            fy: fy || undefined,
+            month: fy && month ? month : undefined,
+            buyer: buyerFilter.trim() || undefined,
+          }),
+          api.listInvoices(),
+        ]);
 
-        const results = await Promise.all(requests);
-        if (isMainAdmin) {
-          setSummary(results[0]);
-          setRecentInvoices((results[1]?.invoices || []).slice(0, 6));
-        } else {
-          setRecentInvoices((results[0]?.invoices || []).slice(0, 8));
-        }
+        setSummary(summaryRes);
+        setRecentInvoices((invoicesRes?.invoices || []).slice(0, 6));
       } catch (err) {
         toast.error(err?.message || "Failed to load dashboard data.");
       } finally {
@@ -67,7 +57,7 @@ export default function DashboardPage() {
         setRefreshing(false);
       }
     },
-    [isMainAdmin, fy, month, buyerFilter, toast]
+    [fy, month, buyerFilter, toast]
   );
 
   useEffect(() => {
@@ -103,25 +93,14 @@ export default function DashboardPage() {
         <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-mk-sky">
-              {isMainAdmin ? (
-                <>
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Main Admin Dashboard
-                </>
-              ) : (
-                <>
-                  <UserCheck className="h-3.5 w-3.5" />
-                  Sub Admin Workspace
-                </>
-              )}
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Main Admin Dashboard
             </div>
             <h1 className="mt-2.5 text-2xl sm:text-3xl font-extrabold tracking-tight">
               Welcome, {user?.name}
             </h1>
             <p className="mt-1 text-sm text-blue-100">
-              {isMainAdmin
-                ? "Track proforma revenue, payment collections, and manage all invoices."
-                : "Create and manage proforma invoices. Owner & financial summaries are reserved for Main Admins."}
+              Track proforma revenue, payment collections, and manage all invoices.
             </p>
           </div>
 
@@ -146,9 +125,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Main Admin Summary Section */}
-      {isMainAdmin && (
-        <>
+      {/* Financial Summary Section */}
+      <>
           {/* Filter Bar */}
           <div className="mk-card p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -347,26 +325,6 @@ export default function DashboardPage() {
             </>
           )}
         </>
-      )}
-
-      {/* Sub Admin notice banner */}
-      {!isMainAdmin && (
-        <div className="rounded-2xl bg-mk-light border border-mk-sky p-5 flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-xl bg-white border border-mk-line flex items-center justify-center text-mk-blue shrink-0">
-            <IndianRupee className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-mk-navy">
-              Main Admin Controls Protected
-            </h2>
-            <p className="mt-1 text-xs sm:text-sm text-mk-muted leading-relaxed">
-              Revenue summaries, payment status updates, and owner PDF header settings are
-              managed exclusively by the Main Admins (Hiren Patel &amp; Apoorva Patel). You
-              can create, edit, preview, and download proforma invoices below.
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Recent Invoices */}
       <div className="mk-card p-5 sm:p-6">

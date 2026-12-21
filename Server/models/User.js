@@ -18,8 +18,8 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     password: { type: String, required: true },
-    // main = Hiren/Apurv (direct dashboard), sub = Office (approval jaruri)
-    role: { type: String, enum: ["main", "sub"], required: true  },
+    // Only the 2 main admins (Hiren Patel & Apoorva Patel) can manage this app
+    role: { type: String, enum: ["main"], default: "main", required: true },
   },
   { timestamps: true }
 );
