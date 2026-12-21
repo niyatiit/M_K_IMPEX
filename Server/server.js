@@ -11,6 +11,7 @@ import summaryRoutes from "./routes/summaryRoutes.js";
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL }));
+
 app.use(express.json());
 
 app.get("/", (req, res) => {
