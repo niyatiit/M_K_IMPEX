@@ -10,16 +10,13 @@ import summaryRoutes from "./routes/summaryRoutes.js";
 
 const app = express();
 
-// app.use(cors({ origin: process.env.CLIENT_URL }));
-
-const allowedOrigins = (process.env.CLIENT_URL || "")
-  .split(",")
-  .map((s) => s.trim().replace(/\/$/, ""))
-  .filter(Boolean);
-
+// Auth uses JWT Bearer headers (no cookies), so allow cross-origin API requests
+// from any deployed frontend URL / mobile browser and expose Content-Disposition for PDF downloads.
 app.use(
   cors({
-    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
     exposedHeaders: ["Content-Disposition"],
   })
 );
@@ -29,14 +26,12 @@ app.get("/", (req, res) => {
   res.json({ message: "MK Invoice API running" });
 });
 
-//Routes
+// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/buyers", buyerRoutes);
 app.use("/api/summary", summaryRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/meta", metaRoutes);
-app.use(cors({ origin: process.env.CLIENT_URL, exposedHeaders: ["Content-Disposition"] }));
-
 
 const PORT = process.env.PORT || 3000;
 
