@@ -10,8 +10,19 @@ import summaryRoutes from "./routes/summaryRoutes.js";
 
 const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_URL }));
+// app.use(cors({ origin: process.env.CLIENT_URL }));
 
+const allowedOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((s) => s.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
+    exposedHeaders: ["Content-Disposition"],
+  })
+);
 app.use(express.json());
 
 app.get("/", (req, res) => {
