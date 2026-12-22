@@ -5,6 +5,8 @@ const itemSchema = new mongoose.Schema(
     description: { type: String, required: true }, // cable tie size
     note: { type: String, default: "", trim: true }, // admin no blank input box
     hsn: { type: String, required: true },
+    bagCtn: { type: Number, default: 0, min: 0 },
+    bagCtnLabel: { type: String, default: "", trim: true },
     quantity: { type: Number, required: true, min: 0 },
     rate: { type: Number, required: true, min: 0 },
     per: { type: String, enum: ["PKT", "KG"], required: true },
@@ -16,6 +18,7 @@ const itemSchema = new mongoose.Schema(
 const invoiceSchema = new mongoose.Schema(
   {
     invoiceNo: { type: Number, required: true, unique: true }, // andar j, PDF ma nai
+    piNo: { type: String, default: "", trim: true }, // optional P I NO (up to 15 alphanumeric)
     date: { type: Date, required: true }, // P.I Date
     dispatchDate: { type: Date }, // Dispatch Date
     paymentTerms: { type: String, default: "", trim: true },
@@ -37,6 +40,7 @@ const invoiceSchema = new mongoose.Schema(
 
     items: { type: [itemSchema], validate: (v) => v.length > 0 },
     totalQuantity: { type: Number, required: true },
+    totalBagCtn: { type: Number, default: 0 },
     subTotal: { type: Number, required: true },
     gstRate: { type: Number, required: true },
     gstAmount: { type: Number, required: true },

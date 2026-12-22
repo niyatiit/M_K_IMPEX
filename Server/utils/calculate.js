@@ -19,6 +19,8 @@ export const calculateTotals = (rawItems) => {
       description: i.description,
       note: (i.note || "").trim(),
       hsn: HSN_CODE, // static, user na badli sake
+      bagCtn: Number(i.bagCtn) || 0,
+      bagCtnLabel: (i.bagCtnLabel || "").trim().toUpperCase(),
       quantity,
       rate,
       per: i.per,
@@ -26,10 +28,20 @@ export const calculateTotals = (rawItems) => {
     };
   });
 
-  const totalQuantity = items.reduce((s, i) => s + i.quantity, 0);
+  const totalQuantity = round2(items.reduce((s, i) => s + i.quantity, 0));
+  const totalBagCtn = round2(items.reduce((s, i) => s + i.bagCtn, 0));
   const subTotal = round2(items.reduce((s, i) => s + i.amount, 0));
   const gstAmount = round2((subTotal * GST_RATE) / 100);
   const { roundOff, totalAmount } = applyRoundOff(subTotal, gstAmount);
 
-  return { items, totalQuantity, subTotal, gstRate: GST_RATE, gstAmount, roundOff, totalAmount };
+  return {
+    items,
+    totalQuantity,
+    totalBagCtn,
+    subTotal,
+    gstRate: GST_RATE,
+    gstAmount,
+    roundOff,
+    totalAmount,
+  };
 };

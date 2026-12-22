@@ -39,6 +39,13 @@ export const todayIST = () =>
 const GSTIN_REGEX = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 export const isValidGstin = (g) => GSTIN_REGEX.test(String(g || "").trim().toUpperCase());
 
+// Optional P I NO: up to 15 alphanumeric characters
+const PI_NO_REGEX = /^[A-Z0-9]{0,15}$/;
+export const isValidPiNo = (v) => {
+  const s = String(v || "").trim().toUpperCase();
+  return s === "" || s === "-" || PI_NO_REGEX.test(s);
+};
+
 // Mirrors Server/utils/calculate.js
 export const applyRoundOff = (subTotal, gstAmount) => {
   const raw = round2(Number(subTotal || 0) + Number(gstAmount || 0));
@@ -56,6 +63,8 @@ export const calculateTotals = (rawItems, gstRate = 18, hsn = "392690") => {
       description: i.description || "",
       note: (i.note || "").trim(),
       hsn: i.hsn || hsn,
+      bagCtn: Number(i.bagCtn) || 0,
+      bagCtnLabel: String(i.bagCtnLabel || "").trim().toUpperCase(),
       quantity,
       rate,
       per: i.per === "KG" ? "KG" : "PKT",
@@ -64,6 +73,7 @@ export const calculateTotals = (rawItems, gstRate = 18, hsn = "392690") => {
   });
 
   const totalQuantity = round2(items.reduce((s, i) => s + i.quantity, 0));
+  const totalBagCtn = round2(items.reduce((s, i) => s + i.bagCtn, 0));
   const subTotal = round2(items.reduce((s, i) => s + i.amount, 0));
   const gstAmount = round2((subTotal * gstRate) / 100);
   const { roundOff, totalAmount } = applyRoundOff(subTotal, gstAmount);
@@ -71,6 +81,7 @@ export const calculateTotals = (rawItems, gstRate = 18, hsn = "392690") => {
   return {
     items,
     totalQuantity,
+    totalBagCtn,
     subTotal,
     gstRate,
     gstAmount,

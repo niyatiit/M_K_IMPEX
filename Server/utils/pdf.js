@@ -85,10 +85,10 @@ const BOTTOM = PAGE_H - 20;
 const DEV_H = 68;
 const CARD_TOP = PAGE_H - 17 - DEV_H;
 
-// columns: #, Description, HSN, Qty, Rate, Per, Amount
-const COLS = [28, 205, 62, 52, 60, 40, 76];
+// columns: #, Description, HSN/SAC, BAG/CTN, Qty, Rate, Per, Amount
+const COLS = [24, 175, 56, 56, 48, 56, 36, 72];
 const COL_X = COLS.reduce((acc, w, i) => [...acc, acc[i] + w], [M]);
-const FOOTER_H = 276;
+const FOOTER_H = 292;
 
 export const buildInvoicePdf = async (invoice, stream) => {
   // Round off: paise 50 ke tena karta vadhu hoy to +1 rupiyo, nahi to paise kadhi nakho
@@ -225,7 +225,7 @@ export const buildInvoicePdf = async (invoice, stream) => {
     size: 23,
     color: "#FFFFFF",
     align: "center",
-    spacing: 4,
+    spacing: 0.8,
   });
 
   const py = y + bnH;
@@ -271,6 +271,7 @@ export const buildInvoicePdf = async (invoice, stream) => {
   const addrH = doc.heightOfString(up(b.address), { width: leftW - 28 });
   const leftH = 12 + 12 + 16 + addrH + 8 + 3 * 14 + 8;
   const detailRows = [
+    ["P I NO:-", invoice.piNo || "-"],
     ["P.I Date", dmy(invoice.date)],
     ["Dispatch Date", dmy(invoice.dispatchDate)],
     ["Payment Terms", invoice.paymentTerms],
@@ -300,7 +301,7 @@ export const buildInvoicePdf = async (invoice, stream) => {
 
   doc.roundedRect(rightX, y, rightW, cardH, 9).fillAndStroke("#FFFFFF", C.line);
   doc.roundedRect(rightX, y + 12, 3.5, 22, 1.5).fill(C.blue);
-  caption("Invoice Details", rightX + 14, y + 12, rightW - 28);
+  caption("PROFORMA INVOICE", rightX + 14, y + 12, rightW - 28);
   let dy = y + 35;
   detailRows.forEach(([l, v], i) => {
     text(l, rightX + 14, dy, 70, { size: 7.8, color: C.muted });
@@ -321,17 +322,17 @@ export const buildInvoicePdf = async (invoice, stream) => {
   y += cardH + 12;
 
   // ================= ITEMS TABLE =================
-  const ALIGN = ["center", "left", "center", "right", "right", "center", "right"];
+  const ALIGN = ["center", "left", "center", "center", "right", "right", "center", "right"];
   const drawTableHeader = () => {
     doc.roundedRect(M, y, W, 24, 6).fill(C.navy);
-    ["#", "Description of Goods", "HSN/SAC", "Qty", "Rate", "Per", "Amount"].forEach((l, i) => {
-      const pad = ALIGN[i] === "center" ? 2 : 10;
+    ["#", "Description of Goods", "HSN/SAC", "BAG/CTN", "Qty", "Rate", "Per", "Amount"].forEach((l, i) => {
+      const pad = ALIGN[i] === "center" ? 2 : 8;
       text(l.toUpperCase(), COL_X[i] + pad, y + 8.5, COLS[i] - pad * 2, {
         bold: true,
-        size: 7.2,
+        size: 6.9,
         color: "#FFFFFF",
         align: ALIGN[i],
-        spacing: 0.7,
+        spacing: 0.6,
       });
     });
     y += 24;
@@ -341,8 +342,11 @@ export const buildInvoicePdf = async (invoice, stream) => {
 
   invoice.items.forEach((it, idx) => {
     doc.font("Helvetica").fontSize(8);
-    const noteH = it.note ? doc.heightOfString(it.note, { width: COLS[1] - 20 }) : 0;
-    const rowH = 8 + 11 + (noteH ? noteH + 1 : 0) + 4;
+    const noteH = it.note ? doc.heightOfString(it.note, { width: COLS[1] - 16 }) : 0;
+    const bagLabel = String(it.bagCtnLabel || "").trim().toUpperCase();
+    const bagQtyVal = Number(it.bagCtn) || 0;
+    const bagH = bagLabel ? 10 : 0;
+    const rowH = Math.max(8 + 11 + (noteH ? noteH + 1 : 0) + 4, 8 + 11 + bagH + 4);
 
     if (y + rowH > BOTTOM - 10) {
       doc.addPage();
@@ -359,29 +363,48 @@ export const buildInvoicePdf = async (invoice, stream) => {
     if (idx % 2 === 1) doc.rect(M, y, W, rowH).fill(C.zebra);
     const ty = y + 7;
     // number badge
-    doc.circle(COL_X[0] + COLS[0] / 2, ty + 4, 8.5).fill(C.light);
+    doc.circle(COL_X[0] + COLS[0] / 2, ty + 4, 8).fill(C.light);
     text(idx + 1, COL_X[0], ty + 0.8, COLS[0], {
       align: "center",
       bold: true,
-      size: 7.6,
+      size: 7.4,
       color: C.navy,
     });
-    text(`CABLE TIE ${it.description}`, COL_X[1] + 10, ty, COLS[1] - 20, {
+    text(`CABLE TIE ${it.description}`, COL_X[1] + 8, ty, COLS[1] - 16, {
       bold: true,
       color: C.navy,
     });
     if (it.note) {
-      text(it.note, COL_X[1] + 10, ty + 12, COLS[1] - 20, {
-        size: 8,
+      text(it.note, COL_X[1] + 8, ty + 12, COLS[1] - 16, {
+        size: 7.8,
         color: C.muted,
         wrap: true,
       });
     }
-    text(it.hsn, COL_X[2], ty, COLS[2], { align: "center" });
-    text(qtyFmt(it.quantity), COL_X[3] + 4, ty, COLS[3] - 14, { align: "right" });
-    text(inr(it.rate), COL_X[4] + 4, ty, COLS[4] - 14, { align: "right" });
-    text(it.per, COL_X[5], ty, COLS[5], { align: "center", size: 8.2 });
-    text(inr(it.amount), COL_X[6] + 4, ty, COLS[6] - 14, { align: "right", bold: true });
+    text(it.hsn, COL_X[2], ty, COLS[2], { align: "center", size: 8.5 });
+    if (bagQtyVal > 0 || bagLabel) {
+      if (bagQtyVal > 0) {
+        text(qtyFmt(bagQtyVal), COL_X[3] + 2, ty, COLS[3] - 4, {
+          align: "center",
+          bold: true,
+          size: 8.6,
+        });
+      }
+      if (bagLabel) {
+        text(bagLabel, COL_X[3] + 2, bagQtyVal > 0 ? ty + 11 : ty, COLS[3] - 4, {
+          align: "center",
+          size: 6.8,
+          color: C.muted,
+          bold: true,
+        });
+      }
+    } else {
+      text("-", COL_X[3], ty, COLS[3], { align: "center", color: C.muted });
+    }
+    text(qtyFmt(it.quantity), COL_X[4] + 2, ty, COLS[4] - 10, { align: "right", size: 8.5 });
+    text(inr(it.rate), COL_X[5] + 2, ty, COLS[5] - 10, { align: "right", size: 8.5 });
+    text(it.per, COL_X[6], ty, COLS[6], { align: "center", size: 8 });
+    text(inr(it.amount), COL_X[7] + 2, ty, COLS[7] - 10, { align: "right", bold: true, size: 8.5 });
     doc.moveTo(M, y + rowH).lineTo(RIGHT, y + rowH).lineWidth(0.4).stroke(C.line);
     y += rowH;
   });
@@ -398,12 +421,27 @@ export const buildInvoicePdf = async (invoice, stream) => {
   const totX = RIGHT - totW;
   const leftColW = totX - M - 16;
 
-  // total quantity chip
-  doc.roundedRect(M, y, leftColW, 44, 8).fillAndStroke(C.light, C.line);
-  caption("Total Quantity", M + 12, y + 9, leftColW - 24);
-  text(qtyFmt(invoice.totalQuantity), M + 12, y + 21, leftColW - 24, {
+  // total quantity & total BAG/CTN chips
+  const totalBagCtn =
+    invoice.totalBagCtn ??
+    invoice.items.reduce((s, it) => s + (Number(it.bagCtn) || 0), 0);
+  const chipGap = 10;
+  const chipW = (leftColW - chipGap) / 2;
+
+  doc.roundedRect(M, y, chipW, 44, 8).fillAndStroke(C.light, C.line);
+  caption("Total Quantity", M + 12, y + 9, chipW - 24);
+  text(qtyFmt(invoice.totalQuantity), M + 12, y + 21, chipW - 24, {
     bold: true,
-    size: 14,
+    size: 13.5,
+    color: C.navy,
+  });
+
+  const bagChipX = M + chipW + chipGap;
+  doc.roundedRect(bagChipX, y, chipW, 44, 8).fillAndStroke(C.light, C.line);
+  caption("Total BAG / CTN", bagChipX + 12, y + 9, chipW - 24);
+  text(qtyFmt(totalBagCtn), bagChipX + 12, y + 21, chipW - 24, {
+    bold: true,
+    size: 13.5,
     color: C.navy,
   });
 
@@ -491,13 +529,29 @@ export const buildInvoicePdf = async (invoice, stream) => {
   y += rowsH + 9;
 
   // ================= DECLARATION =================
+  const adminNames = CONTACTS.map((c) => c.name).join(" & ");
+  const sigW = 175;
+  const decW = W - sigW - 14;
   doc.moveTo(M, y).lineTo(RIGHT, y).lineWidth(0.7).stroke(C.line);
-  caption("Declaration", M, y + 10, 200);
-  text("E. & O.E", RIGHT - 60, y + 10, 60, { size: 7.2, color: C.muted, align: "right" });
-  text(DECLARATION, M, y + 22, W, { size: 7.4, color: C.muted, wrap: true });
+  caption("Declaration", M, y + 10, decW);
+  text(DECLARATION, M, y + 22, decW, { size: 7.4, color: C.muted, wrap: true });
   doc.font("Helvetica").fontSize(7.4);
-  const decH = doc.heightOfString(DECLARATION, { width: W });
-  y += 22 + decH + 7;
+  const decH = doc.heightOfString(DECLARATION, { width: decW });
+
+  text("E. & O.E", RIGHT - sigW, y + 10, sigW, { size: 7.2, color: C.muted, align: "right" });
+  text(COMPANY.shortName, RIGHT - sigW, y + 21, sigW, {
+    size: 8.4,
+    bold: true,
+    color: C.navy,
+    align: "right",
+  });
+  text(adminNames, RIGHT - sigW, y + 32, sigW, {
+    size: 7.6,
+    bold: true,
+    color: C.muted,
+    align: "right",
+  });
+  y += Math.max(22 + decH, 43) + 7;
 
   // ================= T & C (red) =================
   doc.font("Helvetica").fontSize(7.4);

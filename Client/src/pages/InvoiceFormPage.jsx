@@ -23,6 +23,7 @@ import {
   calculateTotals,
   inr,
   isValidGstin,
+  isValidPiNo,
   qtyFmt,
   todayIST,
   toInputDate,
@@ -35,6 +36,8 @@ import LoadingSpinner from "../components/LoadingSpinner";
 const emptyItem = (defaultSize = "100 X 2.5") => ({
   description: defaultSize,
   note: "",
+  bagCtn: "",
+  bagCtnLabel: "",
   quantity: "",
   rate: "",
   per: "PKT",
@@ -57,6 +60,7 @@ export default function InvoiceFormPage() {
   const [originalDate, setOriginalDate] = useState(null);
 
   const [form, setForm] = useState({
+    piNo: "",
     date: todayIST(),
     dispatchDate: "",
     paymentTerms: "100% ADVANCE",
@@ -93,6 +97,7 @@ export default function InvoiceFormPage() {
           const invDate = toInputDate(inv.date);
           setOriginalDate(invDate);
           setForm({
+            piNo: inv.piNo || "",
             date: invDate,
             dispatchDate: toInputDate(inv.dispatchDate),
             paymentTerms: inv.paymentTerms || "",
@@ -110,6 +115,8 @@ export default function InvoiceFormPage() {
             items: (inv.items || []).map((it) => ({
               description: it.description,
               note: it.note || "",
+              bagCtn: it.bagCtn ? String(it.bagCtn) : "",
+              bagCtnLabel: it.bagCtnLabel || "",
               quantity: String(it.quantity),
               rate: String(it.rate),
               per: it.per || "PKT",
@@ -178,6 +185,9 @@ export default function InvoiceFormPage() {
   };
 
   const validate = () => {
+    if (!isValidPiNo(form.piNo)) {
+      return "P I NO:- must be alphanumeric (letters and numbers only) and up to 15 characters.";
+    }
     if (!form.date) return "Invoice date is required.";
     const unchanged = isEdit && originalDate && form.date === originalDate;
     if (!unchanged && form.date < todayIST()) {
@@ -194,6 +204,8 @@ export default function InvoiceFormPage() {
     for (let i = 0; i < form.items.length; i += 1) {
       const it = form.items[i];
       if (!it.description) return `Item ${i + 1}: select a cable tie size.`;
+      if (it.bagCtn !== "" && (Number.isNaN(Number(it.bagCtn)) || Number(it.bagCtn) < 0))
+        return `Item ${i + 1}: BAG/CTN must be 0 or greater.`;
       if (!(Number(it.quantity) > 0))
         return `Item ${i + 1}: quantity must be greater than 0.`;
       if (it.rate === "" || Number(it.rate) < 0 || Number.isNaN(Number(it.rate)))
@@ -212,7 +224,9 @@ export default function InvoiceFormPage() {
       return;
     }
 
+    const cleanPiNo = form.piNo.trim().toUpperCase();
     const payload = {
+      piNo: cleanPiNo === "-" ? "" : cleanPiNo,
       date: form.date,
       dispatchDate: form.dispatchDate || undefined,
       paymentTerms: form.paymentTerms.trim(),
@@ -230,6 +244,8 @@ export default function InvoiceFormPage() {
       items: form.items.map((it) => ({
         description: it.description,
         note: (it.note || "").trim(),
+        bagCtn: it.bagCtn === "" ? 0 : Number(it.bagCtn),
+        bagCtnLabel: (it.bagCtnLabel || "").trim().toUpperCase(),
         quantity: Number(it.quantity),
         rate: Number(it.rate),
         per: it.per === "KG" ? "KG" : "PKT",
@@ -262,6 +278,7 @@ export default function InvoiceFormPage() {
 
   const previewInvoice = useMemo(
     () => ({
+      piNo: form.piNo.trim().toUpperCase() === "-" ? "" : form.piNo.trim().toUpperCase(),
       date: form.date,
       dispatchDate: form.dispatchDate || null,
       paymentTerms: form.paymentTerms,
@@ -447,15 +464,39 @@ export default function InvoiceFormPage() {
               </div>
             </div>
 
-            {/* Invoice Details Card */}
+            {/* Proforma Invoice Card */}
             <div className="lg:col-span-5 mk-card p-5 sm:p-6 relative overflow-hidden">
               <span className="absolute left-0 top-5 h-7 w-1 rounded-r-full bg-mk-blue" />
               <p className="mk-caption">Document Meta</p>
               <h2 className="text-base font-extrabold text-mk-navy mt-0.5 mb-4">
-                Invoice Details
+                PROFORMA INVOICE
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="sm:col-span-2">
+                  <label className="mk-label">P I NO:- (optional, max 15 alphanumeric)</label>
+                  <input
+                    className="mk-input uppercase"
+                    maxLength={15}
+                    placeholder="- (leave blank if not needed)"
+                    value={form.piNo}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        piNo: e.target.value
+                          .replace(/[^a-zA-Z0-9]/g, "")
+                          .toUpperCase()
+                          .slice(0, 15),
+                      }))
+                    }
+                  />
+                  <p className="mt-1 text-[10px] font-semibold text-mk-muted">
+                    {form.piNo
+                      ? `${form.piNo.length}/15 characters (letters & numbers only)`
+                      : "Default: - (optional, admin can leave blank or enter up to 15 letters/numbers)"}
+                  </p>
+                </div>
+
                 <div>
                   <label className="mk-label">Invoice / P.I Date *</label>
                   <input
@@ -631,7 +672,37 @@ export default function InvoiceFormPage() {
                         />
                       </div>
 
-                      <div className="grid grid-cols-3 sm:col-span-5 gap-2.5">
+                      <div className="grid grid-cols-2 sm:col-span-5 gap-2.5">
+                        <div>
+                          <label className="mk-label">BAG/CTN (number)</label>
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            className="mk-input tabular-nums"
+                            placeholder="1"
+                            value={it.bagCtn}
+                            onChange={(e) =>
+                              updateItem(idx, "bagCtn", e.target.value)
+                            }
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mk-label">BAG / CTN Text</label>
+                          <input
+                            list="bag-ctn-options"
+                            className="mk-input uppercase"
+                            placeholder="BAG / CTN"
+                            value={it.bagCtnLabel}
+                            onChange={(e) =>
+                              updateItem(idx, "bagCtnLabel", e.target.value.toUpperCase())
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 sm:col-span-12 gap-2.5">
                         <div>
                           <label className="mk-label">Qty *</label>
                           <input
@@ -678,6 +749,14 @@ export default function InvoiceFormPage() {
                   </div>
                 );
               })}
+              <datalist id="bag-ctn-options">
+                <option value="BAG" />
+                <option value="CTN" />
+                <option value="BAG / CTN" />
+                <option value="BOX" />
+                <option value="PKT" />
+                <option value="ROLL" />
+              </datalist>
             </div>
           </div>
 
@@ -691,7 +770,13 @@ export default function InvoiceFormPage() {
                     {qtyFmt(totals.totalQuantity)}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-mk-light border border-mk-line p-4 flex items-start gap-2.5">
+                <div className="rounded-2xl bg-mk-light border border-mk-line p-4">
+                  <p className="mk-caption">Total BAG / CTN</p>
+                  <p className="mt-1 text-2xl font-extrabold text-mk-navy tabular-nums">
+                    {qtyFmt(totals.totalBagCtn)}
+                  </p>
+                </div>
+                <div className="sm:col-span-2 rounded-2xl bg-mk-light border border-mk-line p-4 flex items-start gap-2.5">
                   <ShieldCheck className="h-5 w-5 text-mk-blue shrink-0 mt-0.5" />
                   <div>
                     <p className="mk-caption">PDF Header Source</p>

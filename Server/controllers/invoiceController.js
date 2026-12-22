@@ -14,6 +14,7 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // existingDate: edit vakhte juni invoice ni date (date na badlo to chale)
 const prepare = (body, existingDate = null) => {
   const {
+    piNo,
     date,
     dispatchDate,
     paymentTerms,
@@ -23,6 +24,12 @@ const prepare = (body, existingDate = null) => {
     poNo, poDate,
     items,
   } = body;
+
+  const cleanPiNoRaw = String(piNo || "").trim().toUpperCase();
+  const cleanPiNo = cleanPiNoRaw === "-" ? "" : cleanPiNoRaw;
+  if (cleanPiNo && !/^[A-Z0-9]{1,15}$/.test(cleanPiNo)) {
+    return { error: "P I NO must be alphanumeric and up to 15 characters" };
+  }
 
   if (!date || isNaN(new Date(date))) return { error: "Valid date is required" };
 
@@ -60,6 +67,11 @@ const prepare = (body, existingDate = null) => {
       return { error: `Item ${n}: invalid cable tie size` };
     if (!(Number(it.quantity) > 0))
       return { error: `Item ${n}: quantity must be greater than 0` };
+    if (it.bagCtn !== undefined && it.bagCtn !== "" && it.bagCtn !== null) {
+      if (Number.isNaN(Number(it.bagCtn)) || Number(it.bagCtn) < 0) {
+        return { error: `Item ${n}: BAG/CTN must be 0 or greater` };
+      }
+    }
     if (!(Number(it.rate) >= 0) || it.rate === "" || it.rate == null) {
       return { error: `Item ${n}: rate is required` };
     }
@@ -69,6 +81,7 @@ const prepare = (body, existingDate = null) => {
 
   return {
     data: {
+      piNo: cleanPiNo,
       date: new Date(date),
       dispatchDate: dispatchDate ? new Date(dispatchDate) : null,
       paymentTerms,

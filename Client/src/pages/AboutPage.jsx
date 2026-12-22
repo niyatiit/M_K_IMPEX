@@ -173,7 +173,7 @@ export default function AboutPage() {
               <div className="rounded-2xl bg-white text-mk-text shadow-2xl border border-white/30 overflow-hidden max-w-md mx-auto">
                 <div className="h-1.5 w-full mk-gradient" />
                 <div className="p-4 sm:p-5 space-y-3">
-                  <div className="rounded-lg mk-gradient py-3 px-4 text-center text-white font-extrabold tracking-[0.14em] text-sm">
+                  <div className="rounded-lg mk-gradient py-3 px-4 text-center text-white font-extrabold tracking-[0.04em] text-sm">
                     M K IMPEX
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[10px] border-b border-mk-line pb-2.5">

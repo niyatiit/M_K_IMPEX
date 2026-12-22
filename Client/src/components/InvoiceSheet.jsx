@@ -35,10 +35,13 @@ export default function InvoiceSheet({
   const { roundOff, totalAmount: payable } = applyRoundOff(subTotal, gstAmount);
   const totalQuantity =
     invoice.totalQuantity ?? items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+  const totalBagCtn =
+    invoice.totalBagCtn ?? items.reduce((sum, it) => sum + (Number(it.bagCtn) || 0), 0);
 
   const up = (s) => String(s || "").toUpperCase();
 
   const detailRows = [
+    ["P I NO:-", invoice.piNo ? up(invoice.piNo) : "-"],
     ["Invoice Date", dmy(invoice.date)],
     ...(invoice.dispatchDate ? [["Dispatch Date", dmy(invoice.dispatchDate)]] : []),
     ["Payment Terms", invoice.paymentTerms || "-"],
@@ -87,7 +90,7 @@ export default function InvoiceSheet({
             aria-hidden="true"
             className="pointer-events-none absolute -bottom-12 right-6 h-32 w-32 rounded-full bg-white/10"
           />
-          <h1 className="relative text-xl sm:text-[28px] font-extrabold tracking-[0.14em] text-white leading-tight">
+          <h1 className="relative text-xl sm:text-[28px] font-extrabold tracking-[0.04em] text-white leading-tight">
             {details.companyName}
           </h1>
         </div>
@@ -187,14 +190,14 @@ export default function InvoiceSheet({
             </div>
           </div>
 
-          {/* Right: Invoice Details Card */}
+          {/* Right: Proforma Invoice Card */}
           <div className="md:col-span-5 relative rounded-xl bg-white/95 border border-[#E1E8F2] p-4 overflow-hidden">
             <span
               aria-hidden="true"
               className="absolute left-0 top-3.5 h-6 w-[4px] rounded-r-full bg-[#1E73D8]"
             />
             <p className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-[#1E73D8]">
-              Invoice Details
+              PROFORMA INVOICE
             </p>
             <div className="mt-2.5 divide-y divide-[#E1E8F2]">
               {detailRows.map(([label, val]) => (
@@ -214,12 +217,13 @@ export default function InvoiceSheet({
 
         {/* Items Table (scrollable horizontally on tiny screens, crisp full width on desktop/print) */}
         <div className="overflow-x-auto -mx-1 px-1">
-          <table className="w-full min-w-[540px] border-collapse">
+          <table className="w-full min-w-[600px] border-collapse">
             <thead>
               <tr className="bg-[#12306B] text-white text-[9.5px] font-bold uppercase tracking-[0.08em]">
                 <th className="py-2.5 px-2 text-center rounded-l-lg w-10">#</th>
                 <th className="py-2.5 px-3 text-left">Description of Goods</th>
                 <th className="py-2.5 px-2 text-center w-20">HSN/SAC</th>
+                <th className="py-2.5 px-2 text-center w-20">BAG/CTN</th>
                 <th className="py-2.5 px-2 text-right w-16">Qty</th>
                 <th className="py-2.5 px-2 text-right w-20">Rate</th>
                 <th className="py-2.5 px-2 text-center w-14">Per</th>
@@ -252,6 +256,22 @@ export default function InvoiceSheet({
                   <td className="py-3 px-2 text-center align-top text-xs text-[#1F2937]">
                     {it.hsn || "392690"}
                   </td>
+                  <td className="py-3 px-2 text-center align-top text-xs text-[#1F2937] tabular-nums">
+                    {Number(it.bagCtn) > 0 || it.bagCtnLabel ? (
+                      <div className="leading-tight">
+                        {Number(it.bagCtn) > 0 && (
+                          <p className="font-bold text-[#1F2937]">{qtyFmt(it.bagCtn)}</p>
+                        )}
+                        {it.bagCtnLabel && (
+                          <p className="mt-0.5 text-[9.5px] font-semibold uppercase text-[#6B7280]">
+                            {up(it.bagCtnLabel)}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-[#6B7280]">-</span>
+                    )}
+                  </td>
                   <td className="py-3 px-2 text-right align-top text-xs text-[#1F2937] tabular-nums">
                     {qtyFmt(it.quantity)}
                   </td>
@@ -272,15 +292,25 @@ export default function InvoiceSheet({
 
         {/* Totals Section */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
-          {/* Left: Total Qty & Amount in Words */}
+          {/* Left: Total Qty, Total BAG/CTN & Amount in Words */}
           <div className="md:col-span-7 flex flex-col gap-3">
-            <div className="rounded-xl bg-[#F1F6FD]/95 border border-[#E1E8F2] px-4 py-3">
-              <p className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-[#1E73D8]">
-                Total Quantity
-              </p>
-              <p className="mt-0.5 text-lg sm:text-xl font-extrabold text-[#12306B] tabular-nums">
-                {qtyFmt(totalQuantity)}
-              </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#F1F6FD]/95 border border-[#E1E8F2] px-4 py-3">
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-[#1E73D8]">
+                  Total Quantity
+                </p>
+                <p className="mt-0.5 text-lg sm:text-xl font-extrabold text-[#12306B] tabular-nums">
+                  {qtyFmt(totalQuantity)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#F1F6FD]/95 border border-[#E1E8F2] px-4 py-3">
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-[#1E73D8]">
+                  Total BAG / CTN
+                </p>
+                <p className="mt-0.5 text-lg sm:text-xl font-extrabold text-[#12306B] tabular-nums">
+                  {qtyFmt(totalBagCtn)}
+                </p>
+              </div>
             </div>
 
             <div className="relative rounded-xl bg-[#F1F6FD]/95 border border-[#E1E8F2] px-4 py-3 overflow-hidden">
@@ -395,15 +425,25 @@ export default function InvoiceSheet({
 
         {/* Declaration */}
         <div className="border-t border-[#E1E8F2] pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-[#1E73D8]">
-              Declaration
-            </p>
-            <p className="text-[10px] font-semibold text-[#6B7280]">E. &amp; O.E</p>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-[#1E73D8]">
+                Declaration
+              </p>
+              <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-[#6B7280] leading-relaxed">
+                {details.declaration}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[10px] font-semibold text-[#6B7280]">E. &amp; O.E</p>
+              <p className="mt-1 text-[10.5px] font-extrabold text-[#12306B] tracking-wide">
+                {details.companyName}
+              </p>
+              <p className="text-[10px] font-semibold text-[#6B7280]">
+                {details.ownerNames}
+              </p>
+            </div>
           </div>
-          <p className="mt-1.5 text-[10.5px] sm:text-[11px] text-[#6B7280] leading-relaxed">
-            {details.declaration}
-          </p>
         </div>
 
         {/* Terms & Conditions Red Card */}
