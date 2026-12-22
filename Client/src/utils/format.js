@@ -64,7 +64,6 @@ export const calculateTotals = (rawItems, gstRate = 18, hsn = "392690") => {
       note: (i.note || "").trim(),
       hsn: i.hsn || hsn,
       bagCtn: Number(i.bagCtn) || 0,
-      bagCtnLabel: String(i.bagCtnLabel || "").trim().toUpperCase(),
       quantity,
       rate,
       per: i.per === "KG" ? "KG" : "PKT",

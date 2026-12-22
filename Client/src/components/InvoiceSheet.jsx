@@ -252,24 +252,18 @@ export default function InvoiceSheet({
                         {it.note}
                       </p>
                     )}
+                    {Number(it.bagCtn) > 0 && (
+                      <p className="mt-0.5 text-[10.5px] font-semibold text-[#1E73D8] leading-snug">
+                        BAG/CTN: {qtyFmt(it.bagCtn)}
+                      </p>
+                    )}
                   </td>
                   <td className="py-3 px-2 text-center align-top text-xs text-[#1F2937]">
                     {it.hsn || "392690"}
                   </td>
-                  <td className="py-3 px-2 text-center align-top text-xs text-[#1F2937] tabular-nums">
-                    {Number(it.bagCtn) > 0 || it.bagCtnLabel ? (
-                      <div className="leading-tight">
-                        {Number(it.bagCtn) > 0 && (
-                          <p className="font-bold text-[#1F2937]">{qtyFmt(it.bagCtn)}</p>
-                        )}
-                        {it.bagCtnLabel && (
-                          <p className="mt-0.5 text-[9.5px] font-semibold uppercase text-[#6B7280]">
-                            {up(it.bagCtnLabel)}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-[#6B7280]">-</span>
+                  <td className="py-3 px-2 text-center align-top text-xs font-bold text-[#1F2937] tabular-nums">
+                    {Number(it.bagCtn) > 0 ? qtyFmt(it.bagCtn) : (
+                      <span className="font-normal text-[#6B7280]">-</span>
                     )}
                   </td>
                   <td className="py-3 px-2 text-right align-top text-xs text-[#1F2937] tabular-nums">

@@ -37,7 +37,6 @@ const emptyItem = (defaultSize = "100 X 2.5") => ({
   description: defaultSize,
   note: "",
   bagCtn: "",
-  bagCtnLabel: "",
   quantity: "",
   rate: "",
   per: "PKT",
@@ -116,7 +115,6 @@ export default function InvoiceFormPage() {
               description: it.description,
               note: it.note || "",
               bagCtn: it.bagCtn ? String(it.bagCtn) : "",
-              bagCtnLabel: it.bagCtnLabel || "",
               quantity: String(it.quantity),
               rate: String(it.rate),
               per: it.per || "PKT",
@@ -245,7 +243,6 @@ export default function InvoiceFormPage() {
         description: it.description,
         note: (it.note || "").trim(),
         bagCtn: it.bagCtn === "" ? 0 : Number(it.bagCtn),
-        bagCtnLabel: (it.bagCtnLabel || "").trim().toUpperCase(),
         quantity: Number(it.quantity),
         rate: Number(it.rate),
         per: it.per === "KG" ? "KG" : "PKT",
@@ -640,7 +637,7 @@ export default function InvoiceFormPage() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                      <div className="sm:col-span-4">
+                      <div className="sm:col-span-5">
                         <label className="mk-label">Cable Tie Size *</label>
                         <select
                           className="mk-input"
@@ -662,8 +659,8 @@ export default function InvoiceFormPage() {
                         </select>
                       </div>
 
-                      <div className="sm:col-span-3">
-                        <label className="mk-label">Note (optional)</label>
+                      <div className="sm:col-span-4">
+                        <label className="mk-label">Note / Description (optional)</label>
                         <input
                           className="mk-input"
                           placeholder="e.g. MLOK UV BLACK"
@@ -672,34 +669,19 @@ export default function InvoiceFormPage() {
                         />
                       </div>
 
-                      <div className="grid grid-cols-2 sm:col-span-5 gap-2.5">
-                        <div>
-                          <label className="mk-label">BAG/CTN (number)</label>
-                          <input
-                            type="number"
-                            step="any"
-                            min="0"
-                            className="mk-input tabular-nums"
-                            placeholder="1"
-                            value={it.bagCtn}
-                            onChange={(e) =>
-                              updateItem(idx, "bagCtn", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mk-label">BAG / CTN Text</label>
-                          <input
-                            list="bag-ctn-options"
-                            className="mk-input uppercase"
-                            placeholder="BAG / CTN"
-                            value={it.bagCtnLabel}
-                            onChange={(e) =>
-                              updateItem(idx, "bagCtnLabel", e.target.value.toUpperCase())
-                            }
-                          />
-                        </div>
+                      <div className="sm:col-span-3">
+                        <label className="mk-label">BAG/CTN</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          className="mk-input tabular-nums"
+                          placeholder="e.g. 2"
+                          value={it.bagCtn}
+                          onChange={(e) =>
+                            updateItem(idx, "bagCtn", e.target.value)
+                          }
+                        />
                       </div>
 
                       <div className="grid grid-cols-3 sm:col-span-12 gap-2.5">
@@ -749,14 +731,6 @@ export default function InvoiceFormPage() {
                   </div>
                 );
               })}
-              <datalist id="bag-ctn-options">
-                <option value="BAG" />
-                <option value="CTN" />
-                <option value="BAG / CTN" />
-                <option value="BOX" />
-                <option value="PKT" />
-                <option value="ROLL" />
-              </datalist>
             </div>
           </div>
 

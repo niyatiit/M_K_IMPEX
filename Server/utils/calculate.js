@@ -20,7 +20,6 @@ export const calculateTotals = (rawItems) => {
       note: (i.note || "").trim(),
       hsn: HSN_CODE, // static, user na badli sake
       bagCtn: Number(i.bagCtn) || 0,
-      bagCtnLabel: (i.bagCtnLabel || "").trim().toUpperCase(),
       quantity,
       rate,
       per: i.per,

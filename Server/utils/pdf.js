@@ -343,10 +343,9 @@ export const buildInvoicePdf = async (invoice, stream) => {
   invoice.items.forEach((it, idx) => {
     doc.font("Helvetica").fontSize(8);
     const noteH = it.note ? doc.heightOfString(it.note, { width: COLS[1] - 16 }) : 0;
-    const bagLabel = String(it.bagCtnLabel || "").trim().toUpperCase();
     const bagQtyVal = Number(it.bagCtn) || 0;
-    const bagH = bagLabel ? 10 : 0;
-    const rowH = Math.max(8 + 11 + (noteH ? noteH + 1 : 0) + 4, 8 + 11 + bagH + 4);
+    const bagLineH = bagQtyVal > 0 ? 10 : 0;
+    const rowH = 8 + 11 + (noteH ? noteH + 1 : 0) + (bagLineH ? bagLineH + 1 : 0) + 4;
 
     if (y + rowH > BOTTOM - 10) {
       doc.addPage();
@@ -374,30 +373,29 @@ export const buildInvoicePdf = async (invoice, stream) => {
       bold: true,
       color: C.navy,
     });
+    let descY = ty + 12;
     if (it.note) {
-      text(it.note, COL_X[1] + 8, ty + 12, COLS[1] - 16, {
+      text(it.note, COL_X[1] + 8, descY, COLS[1] - 16, {
         size: 7.8,
         color: C.muted,
         wrap: true,
       });
+      descY += noteH + 1;
+    }
+    if (bagQtyVal > 0) {
+      text(`BAG/CTN: ${qtyFmt(bagQtyVal)}`, COL_X[1] + 8, descY, COLS[1] - 16, {
+        size: 7.2,
+        bold: true,
+        color: C.blue,
+      });
     }
     text(it.hsn, COL_X[2], ty, COLS[2], { align: "center", size: 8.5 });
-    if (bagQtyVal > 0 || bagLabel) {
-      if (bagQtyVal > 0) {
-        text(qtyFmt(bagQtyVal), COL_X[3] + 2, ty, COLS[3] - 4, {
-          align: "center",
-          bold: true,
-          size: 8.6,
-        });
-      }
-      if (bagLabel) {
-        text(bagLabel, COL_X[3] + 2, bagQtyVal > 0 ? ty + 11 : ty, COLS[3] - 4, {
-          align: "center",
-          size: 6.8,
-          color: C.muted,
-          bold: true,
-        });
-      }
+    if (bagQtyVal > 0) {
+      text(qtyFmt(bagQtyVal), COL_X[3] + 2, ty, COLS[3] - 4, {
+        align: "center",
+        bold: true,
+        size: 8.6,
+      });
     } else {
       text("-", COL_X[3], ty, COLS[3], { align: "center", color: C.muted });
     }
